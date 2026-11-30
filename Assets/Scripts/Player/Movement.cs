@@ -8,12 +8,14 @@ public class Movement : MonoBehaviour
     PlayerControls controls;
     private float direction = 0f;
     public float speed;
-    public float JumpForce;
+    public float jumpSpeed;
 
     private bool isGrounded = false;
     private bool isFacingRight = true;
 
     public Rigidbody2D rB;
+
+    private ContactFilter2D groundContactFilter;
 
     private void Awake()
     {
@@ -26,11 +28,15 @@ public class Movement : MonoBehaviour
         };
 
         controls.Move.Jump.performed += ctx => Jump();
+
+        groundContactFilter.SetLayerMask(groundLayer);
+        groundContactFilter.SetNormalAngle(45f, 135f);
     }
 
     private void FixedUpdate()
     {
-        rB.velocity = new Vector2(direction * speed, rB.velocity.y);
+        isGrounded = rB.IsTouching(groundContactFilter);
+        rB.linearVelocity = new Vector2(direction * speed, rB.linearVelocity.y);
 
         if (isFacingRight && direction < 0 || !isFacingRight && direction > 0)
         {
@@ -54,19 +60,9 @@ public class Movement : MonoBehaviour
 
     public void Jump()
     {
-        if (isGrounded == true)
-        {
-            rB.velocity = new Vector2(rB.velocity.x, JumpForce);
-        }
+        if (!isGrounded) return;
+        rB.linearVelocity = new Vector2(rB.linearVelocity.x, jumpSpeed);
         isGrounded = false;
         anim.SetTrigger("Jump");
-    }
-
-    private void OnCollisionEnter2D(Collision2D collision)
-    {
-        if (collision.gameObject.tag == "Ground")
-        {
-            isGrounded = true;
-        }
     }
 }
